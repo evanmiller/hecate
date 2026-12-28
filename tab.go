@@ -222,22 +222,14 @@ func (tab *DataTab) handleKeyEvent(event termbox.Event, output chan<- interface{
 	} else if event.Ch == '$' {
 		tab.cursor.setPos((tab.cursor.pos/tab.view_port.bytes_per_row+1)*tab.view_port.bytes_per_row - tab.cursor.length())
 	} else if modes[event.Ch] != 0 {
-		len := 1
-		if modes[event.Ch] == BitPatternMode {
-			len = tab.cursor.bit_length
-		} else if modes[event.Ch] == IntegerMode {
-			len = tab.cursor.int_length
-		} else if modes[event.Ch] == FloatingPointMode {
-			len = tab.cursor.fp_length
+		next := tab.cursor
+		next.mode = modes[event.Ch]
+		if next.mode == tab.cursor.mode {
+			next.mode = tab.prev_mode
 		}
-		if len+tab.cursor.pos <= tab.cursor.max_pos {
-			if tab.cursor.mode == modes[event.Ch] {
-				tab.cursor.mode = tab.prev_mode
-				tab.prev_mode = modes[event.Ch]
-			} else {
-				tab.prev_mode = tab.cursor.mode
-				tab.cursor.mode = modes[event.Ch]
-			}
+		if next.pos+next.length() <= next.max_pos {
+			tab.prev_mode = tab.cursor.mode
+			tab.cursor.mode = next.mode
 		}
 	} else if event.Ch == 'u' || event.Ch == 'U' {
 		if tab.cursor.mode == IntegerMode {
