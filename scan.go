@@ -91,8 +91,13 @@ func scanSearchString(value string, bytes []byte, cursor Cursor, quit <-chan boo
 				found_pos += start_pos
 			}
 		}
-		if found_pos == -1 {
-			found_pos = interruptibleSearch(bytes[0:cursor.pos], k, quit, progress)
+		if found_pos == -1 && cursor.pos > 0 {
+			// A match starting before the cursor can extend past it.
+			end := len(bytes)
+			if len(k) <= len(bytes)-cursor.pos {
+				end = cursor.pos + len(k) - 1
+			}
+			found_pos = interruptibleSearch(bytes[:end], k, quit, progress)
 		}
 		if found_pos == -2 {
 			return nil
