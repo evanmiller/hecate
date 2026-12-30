@@ -78,6 +78,10 @@ expr2:
 	}
 |	expr2 '/' expr3
 	{
+		if $3 == 0 {
+			exprlex.Error("division by zero")
+			return 1
+		}
 		$$ = $1 / $3
 	}
 

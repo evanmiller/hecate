@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -17,10 +18,9 @@ func scanEpoch(value string, epoch time.Time) time.Time {
 
 func scanOffset(value string, file_pos int) int {
 	var err error
-	expression := ""
 	scanned_file_pos := 0
-	if n, _ := fmt.Sscanf(value, "+%s", &expression); n > 0 {
-		if scanned_file_pos, err = evaluateExpression(expression); err == nil {
+	if strings.HasPrefix(value, "+") {
+		if scanned_file_pos, err = evaluateExpression(value[1:]); err == nil {
 			return file_pos + scanned_file_pos
 		}
 		return -1
