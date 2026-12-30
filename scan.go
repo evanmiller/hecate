@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"strconv"
 	"time"
 )
 
@@ -70,9 +71,13 @@ func scanSearchString(value string, bytes []byte, cursor Cursor, quit <-chan boo
 				representations[int32_string] = &int32_cursor
 			}
 			int64_string := binaryStringForInteger64(uint64(scanned_int), cursor.big_endian)
-			int64_cursor := Cursor{mode: IntegerMode, int_length: 8, unsigned: (scanned_int > math.MaxInt64),
+			int64_cursor := Cursor{mode: IntegerMode, int_length: 8,
 				big_endian: cursor.big_endian}
 			representations[int64_string] = &int64_cursor
+		} else if u, err := strconv.ParseUint(value, 10, 64); err == nil && u > math.MaxInt64 {
+			representations[binaryStringForInteger64(u, cursor.big_endian)] = &Cursor{
+				mode: IntegerMode, int_length: 8, unsigned: true, big_endian: cursor.big_endian,
+			}
 		}
 	}
 	text_cursor := Cursor{mode: StringMode}
@@ -142,6 +147,13 @@ func scanEditedContent(value string, cursor Cursor) (string, string) {
 
 	result, rest_of_value := value, ""
 	if cursor.mode == IntegerMode {
+		if cursor.unsigned && cursor.int_length == 8 {
+			var u uint64
+			if n, _ := fmt.Sscanf(value, "%d%s", &u, &rest_of_value); n < 1 {
+				return "", value
+			}
+			return binaryStringForInteger64(u, cursor.big_endian), rest_of_value
+		}
 		var scanned_int int64
 		if n, _ := fmt.Sscanf(value, "%d%s", &scanned_int, &rest_of_value); n < 1 {
 			return "", value
@@ -165,11 +177,7 @@ func scanEditedContent(value string, cursor Cursor) (string, string) {
 				result = binaryStringForInteger32(uint32(scanned_int), cursor.big_endian)
 			}
 		} else if cursor.int_length == 8 {
-			if cursor.unsigned {
-				result = binaryStringForInteger64(uint64(scanned_int), cursor.big_endian)
-			} else {
-				result = binaryStringForInteger64(uint64(scanned_int), cursor.big_endian)
-			}
+			result = binaryStringForInteger64(uint64(scanned_int), cursor.big_endian)
 		}
 	} else if cursor.mode == FloatingPointMode {
 		var scanned_fp float64
@@ -183,7 +191,7 @@ func scanEditedContent(value string, cursor Cursor) (string, string) {
 		}
 	} else if cursor.mode == BitPatternMode {
 		var scanned_int int64
-		scan_fmt := "%" + string('0'+(cursor.bit_length*2)) + "x%s"
+		scan_fmt := "%" + strconv.Itoa(cursor.bit_length*2) + "x%s"
 		if n, _ := fmt.Sscanf(value, scan_fmt, &scanned_int, &rest_of_value); n < 1 {
 			return "", value
 		}

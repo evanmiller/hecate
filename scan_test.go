@@ -2,6 +2,32 @@ package main
 
 import "testing"
 
+func TestUnsigned64Input(t *testing.T) {
+	for _, bigEndian := range []bool{false, true} {
+		cursor := Cursor{mode: IntegerMode, int_length: 8, unsigned: true, big_endian: bigEndian}
+		for _, tc := range []struct {
+			input string
+			want  uint64
+		}{
+			{"9223372036854775808", 1 << 63},
+			{"18446744073709551615", 1<<64 - 1},
+		} {
+			data, rest := scanEditedContent(tc.input, cursor)
+			if rest != "" || data != binaryStringForInteger64(tc.want, bigEndian) {
+				t.Errorf("edit %s (big endian %t): got %x and remainder %q", tc.input, bigEndian, data, rest)
+			}
+			buf := []byte("x" + binaryStringForInteger64(tc.want, bigEndian))
+			got := scanSearchString(tc.input, buf, cursor, nil, make(chan int, 10))
+			if got == nil || got.pos != 1 || got.mode != IntegerMode || !got.unsigned || got.int_length != 8 {
+				t.Errorf("search %s (big endian %t): got %+v", tc.input, bigEndian, got)
+			}
+		}
+		if _, rest := scanEditedContent("18446744073709551616", cursor); rest == "" {
+			t.Error("accepted an integer larger than uint64")
+		}
+	}
+}
+
 func TestSearchAcrossCursor(t *testing.T) {
 	for _, tc := range []struct {
 		data string
