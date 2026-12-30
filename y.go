@@ -38,7 +38,7 @@ const exprEofCode = 1
 const exprErrCode = 2
 const exprMaxDepth = 200
 
-//line expr.y:92
+//line expr.y:96
 
 // The parser expects the lexer to return 0 on EOF.  Give it a name
 // for clarity.
@@ -469,12 +469,16 @@ exprdefault:
 	case 10:
 		//line expr.y:80
 		{
+			if exprS[exprpt-0].num == 0 {
+				exprlex.Error("division by zero")
+				return 1
+			}
 			exprVAL.num = exprS[exprpt-2].num / exprS[exprpt-0].num
 		}
 	case 11:
 		exprVAL.num = exprS[exprpt-0].num
 	case 12:
-		//line expr.y:87
+		//line expr.y:91
 		{
 			exprVAL.num = exprS[exprpt-1].num
 		}

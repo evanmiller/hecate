@@ -51,3 +51,23 @@ func TestSearchAcrossCursor(t *testing.T) {
 		}
 	}
 }
+
+func TestOffsetExpressions(t *testing.T) {
+	for _, tc := range []struct {
+		input string
+		want  int
+	}{
+		{"2 * 4", 8},
+		{"+2 * 4", 18},
+		{"+ (2 + 4) / 2", 13},
+		{"-3", 7},
+		{"+2 *", -1},
+		{"1/0", -1},
+		{"+8 / (2 - 2)", -1},
+		{"8/2", 4},
+	} {
+		if got := scanOffset(tc.input, 10); got != tc.want {
+			t.Errorf("scanOffset(%q, 10) = %d, want %d", tc.input, got, tc.want)
+		}
+	}
+}
