@@ -224,13 +224,23 @@ func (cursor *Cursor) interpretBytesAsTime(data []byte) time.Time {
 	integer := cursor.interpretBytesAsInteger(data)
 	var date_time time.Time
 	if cursor.mode == IntegerMode {
-		if cursor.epoch_unit == SecondsSinceEpoch {
-			date_time = cursor.epoch_time.Add(time.Duration(integer) * time.Second)
-		} else if cursor.epoch_unit == MilliSecondsSinceEpoch {
-			date_time = cursor.epoch_time.Add(time.Duration(integer) * time.Millisecond)
-		} else {
-			date_time = cursor.epoch_time.Add(time.Duration(integer) * 24 * time.Hour)
+		offset := int64(integer)
+		if !cursor.unsigned {
+			// Sign extend the selected width, just as in the numeric display.
+			shift := uint(64 - 8*cursor.int_length)
+			offset = int64(integer<<shift) >> shift
 		}
+		// Keep whole seconds out of time.Duration, which wraps after 292 years.
+		seconds := offset
+		nanos := int64(cursor.epoch_time.Nanosecond())
+		switch cursor.epoch_unit {
+		case MilliSecondsSinceEpoch:
+			seconds = offset / 1000
+			nanos += (offset % 1000) * int64(time.Millisecond)
+		case DaysSinceEpoch:
+			seconds = offset * 24 * 60 * 60
+		}
+		date_time = time.Unix(cursor.epoch_time.Unix()+seconds, nanos)
 	} else if cursor.mode == FloatingPointMode {
 		var float float64
 		if cursor.fp_length == 4 {
