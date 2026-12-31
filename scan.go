@@ -147,37 +147,28 @@ func scanEditedContent(value string, cursor Cursor) (string, string) {
 
 	result, rest_of_value := value, ""
 	if cursor.mode == IntegerMode {
-		if cursor.unsigned && cursor.int_length == 8 {
-			var u uint64
-			if n, _ := fmt.Sscanf(value, "%d%s", &u, &rest_of_value); n < 1 {
-				return "", value
-			}
-			return binaryStringForInteger64(u, cursor.big_endian), rest_of_value
+		bits := cursor.int_length * 8
+		var n uint64
+		var err error
+		if cursor.unsigned {
+			n, err = strconv.ParseUint(strings.TrimSpace(value), 10, bits)
+		} else {
+			var signed int64
+			signed, err = strconv.ParseInt(strings.TrimSpace(value), 10, bits)
+			n = uint64(signed)
 		}
-		var scanned_int int64
-		if n, _ := fmt.Sscanf(value, "%d%s", &scanned_int, &rest_of_value); n < 1 {
+		if err != nil {
 			return "", value
 		}
-		if cursor.int_length == 1 {
-			if cursor.unsigned {
-				result = binaryStringForInteger8(uint8(scanned_int))
-			} else {
-				result = binaryStringForInteger8(uint8(scanned_int))
-			}
-		} else if cursor.int_length == 2 {
-			if cursor.unsigned {
-				result = binaryStringForInteger16(uint16(scanned_int), cursor.big_endian)
-			} else {
-				result = binaryStringForInteger16(uint16(scanned_int), cursor.big_endian)
-			}
-		} else if cursor.int_length == 4 {
-			if cursor.unsigned {
-				result = binaryStringForInteger32(uint32(scanned_int), cursor.big_endian)
-			} else {
-				result = binaryStringForInteger32(uint32(scanned_int), cursor.big_endian)
-			}
-		} else if cursor.int_length == 8 {
-			result = binaryStringForInteger64(uint64(scanned_int), cursor.big_endian)
+		switch cursor.int_length {
+		case 1:
+			result = binaryStringForInteger8(uint8(n))
+		case 2:
+			result = binaryStringForInteger16(uint16(n), cursor.big_endian)
+		case 4:
+			result = binaryStringForInteger32(uint32(n), cursor.big_endian)
+		case 8:
+			result = binaryStringForInteger64(n, cursor.big_endian)
 		}
 	} else if cursor.mode == FloatingPointMode {
 		var scanned_fp float64
